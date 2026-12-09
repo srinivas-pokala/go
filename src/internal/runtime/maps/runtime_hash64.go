@@ -43,15 +43,19 @@ func memHashFallback(p unsafe.Pointer, seed, s uintptr) uintptr {
 	default:
 		l := s
 		if l > 48 {
-			seed1 := seed
-			seed2 := seed
-			for ; l > 48; l -= 48 {
-				seed = mix(r8(p)^hashkey[1], r8(add(p, 8))^seed)
-				seed1 = mix(r8(add(p, 16))^hashkey[2], r8(add(p, 24))^seed1)
-				seed2 = mix(r8(add(p, 32))^hashkey[3], r8(add(p, 40))^seed2)
-				p = add(p, 48)
+			if hasMix48Vec() {
+				p, l, seed = mix48Vec(p, l, seed)
+			} else {
+				seed1 := seed
+				seed2 := seed
+				for ; l > 48; l -= 48 {
+					seed = mix(r8(p)^hashkey[1], r8(add(p, 8))^seed)
+					seed1 = mix(r8(add(p, 16))^hashkey[2], r8(add(p, 24))^seed1)
+					seed2 = mix(r8(add(p, 32))^hashkey[3], r8(add(p, 40))^seed2)
+					p = add(p, 48)
+				}
+				seed ^= seed1 ^ seed2
 			}
-			seed ^= seed1 ^ seed2
 		}
 		for ; l > 16; l -= 16 {
 			seed = mix(r8(p)^hashkey[1], r8(add(p, 8))^seed)
